@@ -9,6 +9,30 @@
 <body>
     <div class="container">
         <h1 class="page-title">やること一覧</h1>
+        <p class="flash" th:if="${message}" th:text="${message}"></p>
+        <a th:href="@{/todos/new}" class="btn">新規登録</a>
+
+        <form th:action="@{/todos}" method="get" class="search-bar">
+            <div>
+                <label class="form-label" for="keyword">やること</label>
+                <input id="keyword" type="text" name="keyword" class="form-input" th:value="${keyword}">
+            </div>
+            <div>
+                <label class="form-label" for="category">ジャンル</label>
+                <select id="category" name="category" class="form-input">
+                    <option value="" th:selected="${category == ''}">すべて</option>
+                    <option value="デザイン" th:selected="${category == 'デザイン'}">デザイン</option>
+                    <option value="マーケティング" th:selected="${category == 'マーケティング'}">マーケティング</option>
+                    <option value="プログラミング" th:selected="${category == 'プログラミング'}">プログラミング</option>
+                    <option value="資格" th:selected="${category == '資格'}">資格</option>
+                    <option value="就職活動" th:selected="${category == '就職活動'}">就職活動</option>
+                </select>
+            </div>
+            <input type="hidden" name="order" th:value="${order}">
+            <button type="submit" class="btn">絞り込む</button>
+            <a th:href="@{/todos(keyword=${keyword},category=${category},order='asc')}" class="link">期限が近い順</a>
+            <a th:href="@{/todos(keyword=${keyword},category=${category},order='desc')}" class="link">期限が遠い順</a>
+        </form>
 
         <p th:if="${#lists.isEmpty(todos)}">まだ1件も登録されていません</p>
 
@@ -20,6 +44,7 @@
                     <th>優先度</th>
                     <th>期限</th>
                     <th>状態</th>
+                    <th>操作</th>
                 </tr>
             </thead>
             <tbody>
@@ -29,6 +54,7 @@
                     <td th:text="${todo.priority == 1 ? '高' : (todo.priority == 2 ? '中' : (todo.priority == 3 ? '低' : ''))}"></td>
                     <td th:text="${todo.dueDate}"></td>
                     <td th:text="${todo.completed ? '完了' : '未完了'}"></td>
+                    <td><a th:href="@{/todos/{id}/edit(id=${todo.id})}" class="link">編集</a> <a th:href="@{/todos/{id}/delete(id=${todo.id})}" class="link">削除</a></td>
                 </tr>
             </tbody>
         </table>

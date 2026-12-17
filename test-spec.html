@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToDoアプリ テスト仕様書</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 12px; color: #1e293b; font-family: sans-serif; font-size: 12px; }
+        .heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        h1 { margin: 0; font-size: 20px; }
+        .print-button { padding: 7px 12px; font-size: 13px; cursor: pointer; }
+        table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+        col.number { width: 5%; }
+        col.check { width: 20%; }
+        col.input { width: 15%; }
+        col.expected { width: 25%; }
+        col.result { width: 10%; }
+        col.notes { width: 25%; }
+        th, td { border: 1px solid #64748b; padding: 4px; vertical-align: top; font-size: 10.5px; overflow-wrap: anywhere; }
+        th { background: #e2e8f0; text-align: left; }
+        td.number, td.result { text-align: center; }
+        .radio-option { display: inline-block; white-space: nowrap; margin: 0 3px; }
+        textarea { display: block; width: 100%; min-height: 34px; padding: 3px; font: inherit; resize: vertical; overflow: hidden; }
+        @media print {
+            body { margin: 0; }
+            .no-print { display: none !important; }
+            table { break-inside: auto; }
+            tr { break-inside: avoid; }
+            textarea { overflow: visible; resize: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="heading">
+        <h1>ToDoアプリ テスト仕様書</h1>
+        <button type="button" class="print-button no-print" onclick="window.print()">PDFで保存</button>
+    </div>
+    <table>
+        <colgroup>
+            <col class="number"><col class="check"><col class="input"><col class="expected"><col class="result"><col class="notes">
+        </colgroup>
+        <thead>
+            <tr><th>番号</th><th>確かめること</th><th>入れる値</th><th>期待する結果</th><th>結果</th><th>備考/NG</th></tr>
+        </thead>
+        <tbody>
+            <tr><td class="number">1</td><td>一覧画面を開き、最初に登録されている行数を確認する</td><td>/todos</td><td>一覧に5件のやることが表示される。</td><td><label class="radio-option"><input type="radio" name="result-01" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-01" value="NG"> NG</label></td><td><textarea aria-label="1番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">2</td><td>一覧の列名、優先度・状態の表示、各行の操作リンクを確認する</td><td>一覧の全行</td><td>列が「やること・ジャンル・優先度・期限・状態・操作」の順に並び、優先度と状態が「高・中・低」「完了・未完了」で表示され、各行に「編集」「削除」が表示される。</td><td><label class="radio-option"><input type="radio" name="result-02" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-02" value="NG"> NG</label></td><td><textarea aria-label="2番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">3</td><td>「新規登録」から登録画面へ進む</td><td>一覧の「新規登録」</td><td>アドレスが /todos/new になり、登録画面が表示される。</td><td><label class="radio-option"><input type="radio" name="result-03" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-03" value="NG"> NG</label></td><td><textarea aria-label="3番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">4</td><td>登録画面の入力欄、選択肢、ボタンを確認する</td><td>登録画面</td><td>5つの入力欄があり、ジャンルは空欄の後に5種類、優先度は空欄の後に高・中・低が並び、「確認する」「一覧へ」が表示される。</td><td><label class="radio-option"><input type="radio" name="result-04" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-04" value="NG"> NG</label></td><td><textarea aria-label="4番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">5</td><td>やることを空欄にして登録確認へ進もうとする</td><td>やること：空欄、メモ：任意、ジャンル：デザイン、優先度：2</td><td>登録画面に留まり、やること欄の下に「やることを入力してください」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-05" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-05" value="NG"> NG</label></td><td><textarea aria-label="5番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">6</td><td>やることに空白だけを入れて登録確認へ進もうとする</td><td>やること：半角空白だけ、続けて全角空白だけ。ほかは有効な値</td><td>どちらの場合も登録画面に留まり、「やることを入力してください」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-06" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-06" value="NG"> NG</label></td><td><textarea aria-label="6番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">7</td><td>やることに256文字を入れて登録確認へ進もうとする</td><td>やること：256文字、ほかは有効な値</td><td>登録画面に留まり、「やることは255文字以内で入力してください」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-07" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-07" value="NG"> NG</label></td><td><textarea aria-label="7番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">8</td><td>メモに256文字を入れて登録確認へ進もうとする</td><td>やること：有効な値、メモ：256文字、ジャンル：デザイン、優先度：2</td><td>登録画面に留まり、「メモは255文字以内で入力してください」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-08" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-08" value="NG"> NG</label></td><td><textarea aria-label="8番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">9</td><td>ジャンルを選ばず登録確認へ進もうとする</td><td>やること：有効な値、ジャンル：未選択、優先度：2</td><td>登録画面に留まり、「ジャンルを選んでください」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-09" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-09" value="NG"> NG</label></td><td><textarea aria-label="9番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">10</td><td>優先度を選ばず登録確認へ進もうとする</td><td>やること：有効な値、ジャンル：デザイン、優先度：未選択</td><td>登録画面に留まり、「優先度を選んでください」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-10" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-10" value="NG"> NG</label></td><td><textarea aria-label="10番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">11</td><td>メモと期限を空欄にして、ほかの有効な値で登録確認へ進む</td><td>やること：テスト用近期限、ジャンル：デザイン、優先度：2、メモと期限：空欄</td><td>登録確認画面が表示され、メモと期限に「（入力なし）」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-11" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-11" value="NG"> NG</label></td><td><textarea aria-label="11番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">12</td><td>登録確認画面の表示と「書き直す」を確認する</td><td>11番で送った値</td><td>入力した値が入力欄ではなく文字で表示され、「登録する」「書き直す」が表示される。</td><td><label class="radio-option"><input type="radio" name="result-12" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-12" value="NG"> NG</label></td><td><textarea aria-label="12番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">13</td><td>「登録する」を押してテスト用近期限を登録する</td><td>登録確認画面の「登録する」</td><td>一覧へ戻り、いちばん上に「登録しました」が表示され、テスト用近期限の行が追加される。</td><td><label class="radio-option"><input type="radio" name="result-13" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-13" value="NG"> NG</label></td><td><textarea aria-label="13番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">14</td><td>もう1件を登録し、期限順の確認用データを用意する</td><td>やること：テスト用遠期限、ジャンル：資格、優先度：3、期限：2099-12-31</td><td>登録後の一覧にテスト用遠期限が追加され、いちばん上に「登録しました」が表示される。</td><td><label class="radio-option"><input type="radio" name="result-14" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-14" value="NG"> NG</label></td><td><textarea aria-label="14番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">15</td><td>やることの一部を使って絞り込む</td><td>keyword：近期限、category：すべて</td><td>テスト用近期限の行が検索結果に表示される。</td><td><label class="radio-option"><input type="radio" name="result-15" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-15" value="NG"> NG</label></td><td><textarea aria-label="15番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">16</td><td>ジャンルを選んで絞り込む</td><td>keyword：空欄、category：資格</td><td>検索結果にはジャンルが「資格」の行だけが表示される。</td><td><label class="radio-option"><input type="radio" name="result-16" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-16" value="NG"> NG</label></td><td><textarea aria-label="16番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">17</td><td>検索語を空欄、ジャンルを「すべて」にして絞り込む</td><td>keyword：空欄、category：すべて</td><td>検索条件が外れ、登録済みの全行が一覧に表示される。</td><td><label class="radio-option"><input type="radio" name="result-17" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-17" value="NG"> NG</label></td><td><textarea aria-label="17番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">18</td><td>該当する行がない言葉で絞り込む</td><td>keyword：該当なしテスト語、category：すべて</td><td>一覧に「まだ1件も登録されていません」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-18" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-18" value="NG"> NG</label></td><td><textarea aria-label="18番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">19</td><td>絞り込み後に期限の並び替えリンクを押す</td><td>keyword：テスト用、category：すべて</td><td>並び替え後も検索語「テスト用」が欄に残り、テスト用近期限とテスト用遠期限が表示される。</td><td><label class="radio-option"><input type="radio" name="result-19" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-19" value="NG"> NG</label></td><td><textarea aria-label="19番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">20</td><td>期限が遠い順を選んだ状態で絞り込む</td><td>keyword：テスト用、category：資格、order：desc</td><td>絞り込み後も URL に order=desc が残り、検索語「テスト用」とジャンル「資格」が選択状態で表示される。</td><td><label class="radio-option"><input type="radio" name="result-20" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-20" value="NG"> NG</label></td><td><textarea aria-label="20番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">21</td><td>一覧を条件なしで開いたときの標準の並びを確認する</td><td>/todos</td><td>一覧の行が期限の近い順に並ぶ。</td><td><label class="radio-option"><input type="radio" name="result-21" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-21" value="NG"> NG</label></td><td><textarea aria-label="21番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">22</td><td>期限が遠い順リンクで並べ替える</td><td>テスト用近期限：期限 2000-01-01、テスト用遠期限：期限 2099-12-31</td><td>テスト用遠期限の行がテスト用近期限の行より上に表示される。</td><td><label class="radio-option"><input type="radio" name="result-22" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-22" value="NG"> NG</label></td><td><textarea aria-label="22番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">23</td><td>テスト用近期限の「編集」から編集画面を開く</td><td>一覧のテスト用近期限の「編集」</td><td>編集画面に6つの入力欄があり、テスト用近期限の保存済み内容が入った状態で「確認する」「一覧へ」が表示される。</td><td><label class="radio-option"><input type="radio" name="result-23" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-23" value="NG"> NG</label></td><td><textarea aria-label="23番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">24</td><td>編集画面でやることを空欄にして確認する</td><td>やること：空欄、ジャンル：デザイン、優先度：2</td><td>編集画面に留まり、「やることを入力してください」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-24" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-24" value="NG"> NG</label></td><td><textarea aria-label="24番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">25</td><td>編集画面のやることに空白だけを入れて確認する</td><td>やること：半角空白だけ、続けて全角空白だけ。ほかは有効な値</td><td>どちらの場合も編集画面に留まり、「やることを入力してください」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-25" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-25" value="NG"> NG</label></td><td><textarea aria-label="25番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">26</td><td>編集画面のやることに256文字を入れて確認する</td><td>やること：256文字、ほかは有効な値</td><td>編集画面に留まり、「やることは255文字以内で入力してください」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-26" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-26" value="NG"> NG</label></td><td><textarea aria-label="26番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">27</td><td>編集画面のメモに256文字を入れて確認する</td><td>メモ：256文字、ほかは有効な値</td><td>編集画面に留まり、「メモは255文字以内で入力してください」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-27" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-27" value="NG"> NG</label></td><td><textarea aria-label="27番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">28</td><td>編集画面でジャンルを未選択にして確認する</td><td>ジャンル：未選択、ほかは有効な値</td><td>編集画面に留まり、「ジャンルを選んでください」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-28" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-28" value="NG"> NG</label></td><td><textarea aria-label="28番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">29</td><td>編集画面で優先度を未選択にして確認する</td><td>優先度：未選択、ほかは有効な値</td><td>編集画面に留まり、「優先度を選んでください」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-29" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-29" value="NG"> NG</label></td><td><textarea aria-label="29番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">30</td><td>有効な変更内容を編集確認画面で確認する</td><td>やること：編集後ポートフォリオ、メモ：空欄、ジャンル：資格、優先度：1、期限：2000-01-01、完了：チェックあり</td><td>編集確認画面に6項目が文字で表示され、優先度は「高」、完了は「完了」、メモは「（入力なし）」と表示される。</td><td><label class="radio-option"><input type="radio" name="result-30" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-30" value="NG"> NG</label></td><td><textarea aria-label="30番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">31</td><td>編集確認画面から「書き直す」で戻る</td><td>編集確認画面の「書き直す」</td><td>編集画面に戻り、確認画面へ送った値が各入力欄に入っている。</td><td><label class="radio-option"><input type="radio" name="result-31" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-31" value="NG"> NG</label></td><td><textarea aria-label="31番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">32</td><td>編集確認画面から保存する</td><td>編集確認画面の「保存する」</td><td>一覧へ戻り、いちばん上に「保存しました」が表示され、行のやることが編集後ポートフォリオになる。</td><td><label class="radio-option"><input type="radio" name="result-32" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-32" value="NG"> NG</label></td><td><textarea aria-label="32番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">33</td><td>編集後ポートフォリオの「削除」から削除確認画面を開く</td><td>一覧の編集後ポートフォリオの「削除」</td><td>削除確認画面に、その行のやること・ジャンル・期限が文字で表示され、「消す」「やめる」が表示される。</td><td><label class="radio-option"><input type="radio" name="result-33" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-33" value="NG"> NG</label></td><td><textarea aria-label="33番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">34</td><td>削除確認画面で「やめる」を押す</td><td>削除確認画面の「やめる」</td><td>一覧へ戻り、編集後ポートフォリオの行が残っている。</td><td><label class="radio-option"><input type="radio" name="result-34" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-34" value="NG"> NG</label></td><td><textarea aria-label="34番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">35</td><td>テスト用遠期限の「削除」から「消す」を押す</td><td>一覧のテスト用遠期限の「削除」→「消す」</td><td>一覧へ戻り、いちばん上に「削除しました」が表示され、テスト用遠期限の行がなくなる。</td><td><label class="radio-option"><input type="radio" name="result-35" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-35" value="NG"> NG</label></td><td><textarea aria-label="35番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">36</td><td>存在しない番号で編集画面を開く</td><td>/todos/999999/edit（該当する番号が無いことを確認して使う）</td><td>一覧へ戻り、いちばん上に「見つかりませんでした」が表示される。</td><td><label class="radio-option"><input type="radio" name="result-36" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-36" value="NG"> NG</label></td><td><textarea aria-label="36番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">37</td><td>存在しない番号で削除確認画面を開く</td><td>/todos/999999/delete（該当する番号が無いことを確認して使う）</td><td>一覧へ戻り、いちばん上に「見つかりませんでした」が表示される。</td><td><label class="radio-option"><input type="radio" name="result-37" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-37" value="NG"> NG</label></td><td><textarea aria-label="37番の備考・NG"></textarea></td></tr>
+            <tr><td class="number">38</td><td>テストで追加した行を削除して件数を戻す</td><td>テスト用近期限の行を「削除」→「消す」</td><td>追加した2行がなくなり、一覧の行数が最初と同じ5件になる。</td><td><label class="radio-option"><input type="radio" name="result-38" value="OK"> OK</label><label class="radio-option"><input type="radio" name="result-38" value="NG"> NG</label></td><td><textarea aria-label="38番の備考・NG"></textarea></td></tr>
+        </tbody>
+    </table>
+    <script>
+        const noteAreas = document.querySelectorAll("textarea");
+        function fitNote(area) {
+            area.style.height = "auto";
+            area.style.height = area.scrollHeight + "px";
+        }
+        noteAreas.forEach((area) => {
+            area.addEventListener("input", () => fitNote(area));
+            fitNote(area);
+        });
+        window.addEventListener("beforeprint", () => noteAreas.forEach(fitNote));
+    </script>
+</body>
+</html>
