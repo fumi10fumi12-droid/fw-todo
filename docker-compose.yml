@@ -9,6 +9,7 @@ services:
       - "3306:3306"
     volumes:
       - fw-db-data:/var/lib/mysql
+      - ./initdb:/docker-entrypoint-initdb.d
 
 volumes:
   fw-db-data:
