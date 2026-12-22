@@ -7,14 +7,14 @@ POST http://localhost:8080/api/todos
 Content-Type: application/json
 
 {
-  "title": "API登録の確認",
+  "title": "",
   "category": "プログラミング",
   "priority": 2,
   "dueDate": "2026-12-31"
 }
 
 ### 2. 1件取得する
-GET http://localhost:8080/api/todos/1
+GET http://localhost:8080/api/todos/6
 
 ### 3. 1件更新する
 PUT http://localhost:8080/api/todos/1

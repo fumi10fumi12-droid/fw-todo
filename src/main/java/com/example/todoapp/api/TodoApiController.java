@@ -1,13 +1,19 @@
 package com.example.todoapp.api;
 
 import java.net.URI;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.example.todoapp.Todo;
 import com.example.todoapp.TodoService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,7 +55,14 @@ public class TodoApiController {
     }
 
     @PostMapping
-    public ResponseEntity<TodoDto> createTodo(@RequestBody Todo todo) {
+    public ResponseEntity<?> createTodo(
+            @Valid @RequestBody TodoRequest request,
+            BindingResult bindingResult,
+            HttpServletRequest httpRequest) {
+        if (bindingResult.hasErrors()) {
+            return badRequest(bindingResult, httpRequest);
+        }
+        Todo todo = toTodo(request);
         if (todo.getCompleted() == null) {
             todo.setCompleted(false);
         }
@@ -60,11 +73,19 @@ public class TodoApiController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateTodo(@PathVariable("id") Long id, @RequestBody Todo todo) {
+    public ResponseEntity<?> updateTodo(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody TodoRequest request,
+            BindingResult bindingResult,
+            HttpServletRequest httpRequest) {
         Todo existing = todoService.findById(id);
         if (existing == null) {
             return notFound("/api/todos/" + id);
         }
+        if (bindingResult.hasErrors()) {
+            return badRequest(bindingResult, httpRequest);
+        }
+        Todo todo = toTodo(request);
         todo.setId(id);
         todoService.update(todo);
         Todo updated = todoService.findById(id);
@@ -89,5 +110,42 @@ public class TodoApiController {
                 "detail", "指定したToDoは見つかりませんでした",
                 "instance", instance);
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+    }
+
+    private Todo toTodo(TodoRequest request) {
+        Todo todo = new Todo();
+        todo.setTitle(request.getTitle());
+        todo.setDetail(request.getDetail());
+        todo.setCategory(request.getCategory());
+        todo.setPriority(request.getPriority());
+        todo.setDueDate(request.getDueDate());
+        todo.setCompleted(request.getCompleted());
+        return todo;
+    }
+
+    private ResponseEntity<Map<String, Object>> badRequest(
+            BindingResult bindingResult, HttpServletRequest request) {
+        Map<String, String> messagesByField = new LinkedHashMap<>();
+        for (FieldError error : bindingResult.getFieldErrors()) {
+            String message = error.getDefaultMessage();
+            if ("title".equals(error.getField())
+                    && "やることを入力してください".equals(message)) {
+                messagesByField.put("title", message);
+            } else {
+                messagesByField.putIfAbsent(error.getField(), message);
+            }
+        }
+        List<Map<String, String>> errors = new ArrayList<>();
+        messagesByField.forEach((field, message) -> errors.add(Map.of(
+                "field", field,
+                "message", message)));
+        Map<String, Object> body = Map.of(
+                "type", "about:blank",
+                "title", "Bad Request",
+                "status", HttpStatus.BAD_REQUEST.value(),
+                "detail", "入力に誤りがあります",
+                "instance", request.getRequestURI(),
+                "errors", errors);
+        return ResponseEntity.badRequest().body(body);
     }
 }
