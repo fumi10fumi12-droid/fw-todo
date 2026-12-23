@@ -11,8 +11,6 @@ services:
     volumes:
       - fw-db-data:/var/lib/mysql
       - ./initdb:/docker-entrypoint-initdb.d
-<<<<<<< HEAD
-=======
     healthcheck:
       test: >-
         MYSQL_PWD="$${MYSQL_ROOT_PASSWORD}" mysql --protocol=TCP
@@ -34,7 +32,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
->>>>>>> c9a43715ff39e6a170e9bdec4cb76558cdecfe56
 
 volumes:
   fw-db-data:

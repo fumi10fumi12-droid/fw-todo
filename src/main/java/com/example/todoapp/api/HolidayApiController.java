@@ -6,6 +6,7 @@ import java.util.Map;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.format.annotation.DateTimeFormat.ISO;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -22,14 +23,15 @@ public class HolidayApiController {
     }
 
     @GetMapping
-    public Map<String, String> getHolidays(
+    public ResponseEntity<Map<String, String>> getHolidays(
             @RequestParam(name = "from", required = false)
             @DateTimeFormat(iso = ISO.DATE) LocalDate from,
             @RequestParam(name = "to", required = false)
             @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
-        Map<String, String> holidays = holidayClient.fetchHolidays();
+        HolidayClient.HolidayResult result = holidayClient.fetchHolidays();
+        Map<String, String> holidays = result.holidays();
         if (from == null && to == null) {
-            return holidays;
+            return holidayResponse(holidays, result.unavailable());
         }
 
         Map<String, String> filtered = new LinkedHashMap<>();
@@ -40,6 +42,16 @@ public class HolidayApiController {
                 filtered.put(holiday.getKey(), holiday.getValue());
             }
         }
-        return filtered;
+        return holidayResponse(filtered, result.unavailable());
+    }
+
+    private ResponseEntity<Map<String, String>> holidayResponse(
+            Map<String, String> holidays, boolean unavailable) {
+        if (unavailable) {
+            return ResponseEntity.ok()
+                    .header("X-Holidays-Unavailable", "true")
+                    .body(holidays);
+        }
+        return ResponseEntity.ok(holidays);
     }
 }
