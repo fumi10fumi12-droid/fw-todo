@@ -48,6 +48,12 @@ body {
     margin-bottom: 12px;
 }
 
+.calendar-navigation-left,
+.calendar-navigation-right {
+    display: flex;
+    gap: 16px;
+}
+
 .calendar-table {
     width: 100%;
     table-layout: fixed;

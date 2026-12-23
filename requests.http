@@ -30,7 +30,84 @@ Content-Type: application/json
 }
 
 ### 4. 1件削除する
-DELETE http://localhost:8080/api/todos/6
+DELETE http://localhost:8080/api/todos/19
+http://localhost:8080/api/todos/20
+http://localhost:8080/api/todos/24
+
 
 ### 5. 祝日を直接取ってくる
 GET https://holidays-jp.github.io/api/v1/date.json
+
+### 6. 期限の範囲で絞り込む
+GET http://localhost:8080/api/todos?from=2026-12-01&to=2026-12-30
+
+### 7. 就職活動の準備を登録する 1
+POST http://localhost:8080/api/todos
+Content-Type: application/json
+
+{
+  "title": "履歴書の内容を見直す",
+  "category": "就職活動",
+  "priority": 1,
+  "dueDate": "2026-04-04"
+}
+
+### 8. 就職活動の準備を登録する 2
+POST http://localhost:8080/api/todos
+Content-Type: application/json
+
+{
+  "title": "応募先企業の情報をまとめる",
+  "category": "就職活動",
+  "priority": 2,
+  "dueDate": "2026-04-04"
+}
+
+### 9. 就職活動の準備を登録する 3
+POST http://localhost:8080/api/todos
+Content-Type: application/json
+
+{
+  "title": "面接の想定質問に答える練習をする",
+  "category": "就職活動",
+  "priority": 1,
+  "dueDate": "2026-04-04"
+}
+### 10. MCPの窓口を確かめる
+POST http://localhost:8080/mcp  
+
+### 11. 窓口と会話を始める
+# @name mcpInitialize
+POST http://localhost:8080/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {},
+    "clientInfo": { "name": "requests.http", "version": "1.0" }
+  }
+}
+
+### 12. 道具の一覧をもらう
+POST http://localhost:8080/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Mcp-Session-Id: {{mcpInitialize.response.headers.Mcp-Session-Id}}
+MCP-Protocol-Version: 2025-06-18
+
+{ "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {} }
+
+### 13. 道具を1つ呼んでみる
+POST http://localhost:8080/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Mcp-Session-Id: {{mcpInitialize.response.headers.Mcp-Session-Id}}
+MCP-Protocol-Version: 2025-06-18
+
+{ "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+  "params": { "name": "list_todos", "arguments": {} } }
