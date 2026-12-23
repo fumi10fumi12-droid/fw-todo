@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>カレンダー</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1 class="page-title" th:text="|${year}年${month}月|">カレンダー</h1>
+
+        <nav class="calendar-navigation">
+            <a class="link" th:href="@{/calendar(year=${previousYear},month=${previousMonth})}">前の月</a>
+            <a class="link" th:href="@{/calendar(year=${nextYear},month=${nextMonth})}">次の月</a>
+        </nav>
+
+        <table class="calendar-table" th:attr="data-from=${firstDate}, data-to=${lastDate}">
+            <thead>
+                <tr>
+                    <th th:each="weekday : ${weekdays}" th:text="${weekday}"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="week : ${weeks}">
+                    <td th:each="day : ${week}" th:attr="data-date=${day}">
+                        <span th:text="${day != null ? day.dayOfMonth : ''}"></span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

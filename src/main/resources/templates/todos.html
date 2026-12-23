@@ -10,7 +10,7 @@
     <div class="container">
         <h1 class="page-title">やること一覧</h1>
         <p class="flash" th:if="${message}" th:text="${message}"></p>
-        <a th:href="@{/todos/new}" class="btn">新規登録</a>
+        <a th:href="@{/todos/new}" class="btn new-todo-button">新規登録</a>
 
         <form th:action="@{/todos}" method="get" class="search-bar">
             <div>

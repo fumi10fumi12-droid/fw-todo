@@ -46,9 +46,9 @@
                 <label class="form-label" for="dueDate">期限</label>
                 <input id="dueDate" type="date" th:field="*{dueDate}" class="form-input">
             </div>
-            <div class="form-row">
+            <div class="form-row completed-row">
                 <label class="form-label" for="completed">完了</label>
-                <input id="completed" type="checkbox" th:field="*{completed}" class="form-input">
+                <input id="completed" type="checkbox" th:field="*{completed}" class="completed-checkbox">
             </div>
             <button type="submit" class="btn">確認する</button>
             <a th:href="@{/todos}" class="btn sub">一覧へ</a>
