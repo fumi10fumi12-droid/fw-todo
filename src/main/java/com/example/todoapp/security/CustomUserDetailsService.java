@@ -28,4 +28,14 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .findFirst()
                 .orElseThrow(() -> new UsernameNotFoundException("ユーザーが見つかりません"));
     }
+
+    public TodoUser loadFirstEnabledUser() {
+        return jdbcTemplate.query(
+                "SELECT id, username, password, updated_at FROM users WHERE enabled = TRUE ORDER BY id LIMIT 1",
+                (row, rowNumber) -> new TodoUser(row.getLong("id"), row.getString("username"),
+                        row.getString("password"), "USER", true, row.getObject("updated_at", LocalDateTime.class)))
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new UsernameNotFoundException("有効なユーザーが登録されていません"));
+    }
 }

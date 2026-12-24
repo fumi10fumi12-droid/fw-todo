@@ -304,6 +304,7 @@ body {
 
 .countdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; margin: 1rem 0; }
 .countdown-card { padding: 0.85rem; border: 1px solid #22c55e; border-left-width: 0.35rem; border-radius: 0.65rem; background: var(--panel-bg); }
+.countdown-today-alert { color: #ff3b4f; font-weight: 800; }
 .countdown-card[data-urgency="yellow"] { border-color: #eab308; }
 .countdown-card[data-urgency="red"] { border-color: #ef4444; }
 .countdown-card[data-urgency="red"] [data-countdown-value] { animation: countdown-pulse 1.2s ease-in-out infinite alternate; }
@@ -554,5 +555,229 @@ body {
 @media (max-width: 640px) {
     .todo-list-page {
         background-attachment: scroll;
+    }
+}
+
+/* Todo list view switcher */
+.view-switcher {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    margin: 12px 0;
+}
+
+.view-switch-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    min-height: 40px;
+    padding: 6px 10px;
+    color: var(--text-color);
+    background: var(--panel-bg);
+    border: 1px solid var(--muted-color);
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.view-switch-button[aria-pressed="true"] {
+    color: #fff;
+    background: #2457d6;
+    border-color: #8eb4ff;
+}
+
+.view-switch-button:disabled {
+    cursor: not-allowed;
+    opacity: .45;
+}
+
+.todo-view-container {
+    overflow-x: auto;
+}
+
+html[data-todo-view="table"] .todo-list-panel .todo-table {
+    min-width: 700px;
+}
+
+html[data-todo-view="list"] .todo-list-panel .todo-table {
+    min-width: 0;
+}
+
+html[data-todo-view="list"] .todo-list-panel .todo-table thead,
+html[data-todo-view="grid"] .todo-list-panel .todo-table thead {
+    display: block;
+    margin-bottom: 8px;
+}
+
+html[data-todo-view="list"] .todo-list-panel .todo-table thead tr,
+html[data-todo-view="grid"] .todo-list-panel .todo-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+html[data-todo-view="list"] .todo-list-panel .todo-table thead th,
+html[data-todo-view="grid"] .todo-list-panel .todo-table thead th {
+    display: block;
+    border: 1px solid #55746a;
+    border-radius: 5px;
+}
+
+html[data-todo-view="list"] .todo-list-panel .todo-table,
+html[data-todo-view="grid"] .todo-list-panel .todo-table {
+    display: block;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: transparent;
+}
+
+html[data-todo-view="list"] .todo-list-panel .todo-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+html[data-todo-view="list"] .todo-list-panel .todo-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid #55746a;
+    border-radius: 8px;
+    background: #122822;
+}
+
+html[data-todo-view="list"] .todo-list-panel .todo-table tbody td {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    border: 0;
+    border-bottom: 1px solid #3b574c;
+    overflow-wrap: anywhere;
+}
+
+html[data-todo-view="list"] .todo-list-panel .todo-table tbody td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: #b9c8c0;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+html[data-todo-view="list"] .todo-list-panel .todo-table tbody td[data-view-title="true"] {
+    grid-column: 1 / -1;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+html[data-todo-view="grid"] .todo-list-panel .todo-table tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 14px;
+}
+
+html[data-todo-view="grid"] .todo-list-panel .todo-table tbody tr {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #55746a;
+    border-radius: 10px;
+    background: #122822;
+    box-shadow: 0 5px 16px rgb(0 0 0 / 18%);
+}
+
+html[data-todo-view="grid"] .todo-list-panel .todo-table tbody td {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    border: 0;
+    border-bottom: 1px solid #3b574c;
+    overflow-wrap: anywhere;
+}
+
+html[data-todo-view="grid"] .todo-list-panel .todo-table tbody td::before {
+    content: attr(data-label);
+    flex: 0 0 5.5rem;
+    color: #b9c8c0;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+html[data-todo-view="grid"] .todo-list-panel .todo-table tbody td[data-view-title="true"] {
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+html[data-todo-view="grid"] .todo-list-panel .todo-table tbody tr.overdue-row td {
+    background: #3b1d2a;
+}
+
+@media (max-width: 768px) {
+    html[data-todo-view="grid"] .todo-list-panel .todo-table tbody {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    html[data-todo-view="table"] .todo-list-panel .todo-table {
+        min-width: 0;
+    }
+
+    html[data-todo-view="table"] .todo-list-panel .todo-table thead {
+        display: block;
+        margin-bottom: 8px;
+    }
+
+    html[data-todo-view="table"] .todo-list-panel .todo-table thead tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    html[data-todo-view="table"] .todo-list-panel .todo-table thead th {
+        display: block;
+        border: 1px solid #55746a;
+        border-radius: 5px;
+    }
+
+    html[data-todo-view="table"] .todo-list-panel .todo-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    html[data-todo-view="table"] .todo-list-panel .todo-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+        overflow: hidden;
+        border: 1px solid #55746a;
+        border-radius: 8px;
+        background: #122822;
+    }
+
+    html[data-todo-view="table"] .todo-list-panel .todo-table tbody td {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        border: 0;
+        border-bottom: 1px solid #3b574c;
+        overflow-wrap: anywhere;
+    }
+
+    html[data-todo-view="table"] .todo-list-panel .todo-table tbody td::before {
+        content: attr(data-label);
+        flex: 0 0 auto;
+        color: #b9c8c0;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    html[data-todo-view="table"] .todo-list-panel .todo-table tbody td[data-view-title="true"] {
+        grid-column: 1 / -1;
+        font-size: 1.05rem;
+        font-weight: 700;
     }
 }

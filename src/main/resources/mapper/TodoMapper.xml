@@ -273,7 +273,11 @@
     <select id="findPendingDeadlines" resultType="com.example.todoapp.Todo">
         SELECT id, title, due_date FROM todos
         WHERE user_id = #{userId} AND parent_id IS NULL AND deleted_at IS NULL
-          AND archived = FALSE AND completed = FALSE AND due_date IS NOT NULL
+          AND archived = FALSE AND completed = FALSE
+          AND priority IN (1, 2)
+          AND due_date >= CURRENT_DATE
+          AND due_date &lt;= DATE_ADD(CURRENT_DATE, INTERVAL 3 DAY)
         ORDER BY due_date ASC, id ASC
+        LIMIT 8
     </select>
 </mapper>

@@ -50,12 +50,12 @@ public class HomeController {
 
     @GetMapping("/")
     public String index() {
-        return "index";
+        return "redirect:/todos";
     }
 
     @GetMapping("/login")
     public String login() {
-        return "login";
+        return "redirect:/todos";
     }
 
     @GetMapping("/todos")

@@ -5,8 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="#{todos.list}">やること一覧</title>
     <th:block th:replace="~{fragments/theme :: init}"></th:block>
+    <script>
+        (() => {
+            let view = "list";
+            try {
+                const saved = localStorage.getItem("todo-list-view");
+                if (["list", "grid", "table"].includes(saved)) view = saved;
+            } catch (error) { }
+            document.documentElement.dataset.todoView = view;
+        })();
+    </script>
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css">
+    <script defer src="/js/todo-views.js"></script>
     <script defer src="/js/shortcuts.js"></script>
     <script defer src="/js/countdown.js"></script>
 </head>
@@ -24,20 +35,21 @@
             <p id="quick-todo-error" class="error" role="status" aria-live="polite"></p>
         </form>
         <p class="flash" th:if="${message}" th:text="${message}"></p>
-        <section th:if="${!trash and !#lists.isEmpty(countdowns)}" class="countdown-grid" aria-label="期限までの時間">
-            <article th:each="countdown : ${countdowns}" class="countdown-card"
-                th:attr="data-countdown='',data-todo-id=${countdown.todoId},data-title=${countdown.title},data-deadline=${countdown.deadline},data-urgency=${countdown.urgencyLevel},data-day=#{countdown.day},data-expired=#{countdown.expired}">
+        <section th:if="${!trash and !#lists.isEmpty(countdowns)}" class="countdown-grid" aria-label="残り日数">
+            <article th:each="countdown : ${countdowns}" class="countdown-card" data-countdown="true"
+                th:attr="data-todo-id=${countdown.todoId},data-title=${countdown.title},data-deadline=${countdown.deadline},data-urgency=${countdown.urgencyLevel},data-day=#{countdown.day},data-expired=#{countdown.expired}">
                 <a class="link" th:href="@{/todos/{id}(id=${countdown.todoId})}" th:text="${countdown.title}"></a>
-                <p><span th:text="#{countdown.remaining}">期限まで</span> <strong data-countdown-value></strong></p>
+                <p>
+                    <span th:if="${countdown.dueToday}" class="countdown-today-alert" th:text="#{countdown.todayUrgent}">本日までの期限！！</span>
+                    <span th:unless="${countdown.dueToday}" th:text="#{countdown.remaining}">あと</span>
+                    <strong data-countdown-value></strong>
+                </p>
             </article>
         </section>
         <div id="countdown-toast" class="countdown-toast" role="status" aria-live="polite" hidden></div>
         <a th:if="${!trash}" th:href="@{/todos/new}" class="btn new-todo-button" th:text="#{todos.new}">新規登録</a>
         <a th:if="${!trash}" th:href="@{/calendar}" class="btn sub" th:text="#{todos.calendar}">カレンダーで見る</a>
-        <a th:if="${!trash}" th:href="@{/dashboard}" class="btn sub" th:text="#{dashboard.title}">ダッシュボード</a>
-        <a th:if="${!trash}" th:href="@{/activity}" class="btn sub" th:text="#{activity.title}">アクティビティ</a>
         <a th:if="${!trash}" th:href="@{/todos(trash=1,showCompleted=true)}" class="link" th:text="#{todos.openTrash}">削除したものを見る</a>
-        <a th:if="${!trash}" th:href="@{/todo/archive}" class="link" th:text="#{archive.link}">アーカイブを見る</a>
         <a th:if="${trash}" th:href="@{/todos}" class="link" th:text="#{todos.back}">一覧に戻る</a>
         <details class="export-menu">
             <summary class="btn sub" th:text="#{export.menu}">ダウンロード</summary>
@@ -47,9 +59,6 @@
                 <a class="link" th:href="@{/export/pdf(keyword=${keyword},category=${category},order=${order},sort=${sort},direction=${direction},showCompleted=${showCompleted},trash=${trash ? '1' : '0'})}" th:text="#{export.pdf}">PDF</a>
             </div>
         </details>
-        <form th:action="@{/logout}" method="post" class="logout-form">
-            <button class="btn sub" type="submit" th:text="#{login.logout}">ログアウト</button>
-        </form>
         <a class="link" sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}" th:text="#{user.admin}">ユーザー管理</a>
 
         <form th:action="@{/todos}" method="get" class="search-bar">
@@ -94,6 +103,21 @@
                 th:formaction="@{/todo/bulk-delete(keyword=${keyword},category=${category},order=${order},sort=${sort},direction=${direction},showCompleted=${showCompleted},page=${currentPage})}"
                 th:text="#{todo.bulkDelete}">選択した項目を削除</button>
         </form>
+
+        <div class="view-switcher" role="group" th:attr="aria-label=#{view.label}">
+            <button type="button" class="view-switch-button" data-view="list"
+                th:attr="aria-label=#{view.list},title=#{view.list}">
+                <span class="material-icons" aria-hidden="true">view_list</span>
+            </button>
+            <button type="button" class="view-switch-button" data-view="grid"
+                th:attr="aria-label=#{view.grid},title=#{view.grid}">
+                <span class="material-icons" aria-hidden="true">grid_view</span>
+            </button>
+            <button type="button" class="view-switch-button" data-view="table"
+                th:attr="aria-label=#{view.table},title=#{view.table}">
+                <span class="material-icons" aria-hidden="true">table_rows</span>
+            </button>
+        </div>
 
         <div class="todo-list-table-wrap" th:unless="${#lists.isEmpty(todos)}"
             role="region" th:attr="aria-label=#{common.table}" tabindex="0">
@@ -140,15 +164,15 @@
             <tbody>
                 <tr th:each="todo : ${todos}"
                     th:classappend="${todo.dueDate != null and todo.dueDate.isBefore(T(java.time.LocalDate).now()) and !todo.completed} ? ' overdue-row' : ''">
-                    <td th:if="${!trash}">
+                    <td th:if="${!trash}" th:attr="data-label=#{common.selectAll}">
                         <input type="checkbox" name="selectedIds" form="bulk-delete-form" th:value="${todo.id}"
                             th:attr="aria-label=#{todo.selectRow(${todo.title})}">
                     </td>
-                    <td>
+                    <td data-view-title="true" th:attr="data-label=#{todo.title}">
                         <a th:if="${!trash}" class="link" th:href="@{/todos/{id}(id=${todo.id})}" th:text="${todo.title}"></a>
                         <span th:if="${trash}" th:text="${todo.title}"></span>
                     </td>
-                    <td th:if="${!trash}">
+                    <td th:if="${!trash}" th:attr="data-label=#{todo.pinned}">
                         <form th:action="@{/todos/{id}/pin(id=${todo.id})}" method="post">
                             <input type="hidden" name="keyword" th:value="${keyword}">
                             <input type="hidden" name="category" th:value="${category}">
@@ -162,21 +186,21 @@
                                 th:text="${todo.pinned} ? #{todo.unpin} : #{todo.pin}"></button>
                         </form>
                     </td>
-                    <td th:text="${#messages.msgOrNull('category.' + todo.category) ?: todo.category}"></td>
-                    <td>
+                    <td th:attr="data-label=#{todo.category}" th:text="${#messages.msgOrNull('category.' + todo.category) ?: todo.category}"></td>
+                    <td th:attr="data-label=#{todo.priority}">
                         <span th:if="${todo.priority != null}" class="priority-badge"
                             th:classappend="${todo.priority.cssClass}" th:text="#{${'priority.' + todo.priority.name()}}"></span>
                         <span th:if="${todo.priority != null and todo.priority.high}" class="priority-mark"
                             th:attr="title=#{todo.highest},aria-label=#{todo.highest}">★</span>
                     </td>
-                    <td th:text="${todo.dueDate}"></td>
-                    <td>
+                    <td th:attr="data-label=#{todo.dueDate}" th:text="${todo.dueDate}"></td>
+                    <td th:attr="data-label=#{todo.status}">
                         <span th:text="${todo.completed} ? #{todo.completed} : #{todo.incomplete}"></span>
                         <span th:if="${todo.completed and todo.completedAt != null}"
                             th:text="${todo.completedAt.toLocalDate()}"></span>
                     </td>
-                    <td th:text="${todo.createdAt != null ? todo.createdAt.toLocalDate() : ''}"></td>
-                    <td th:if="${!trash}">
+                    <td th:attr="data-label=#{todo.createdAt}" th:text="${todo.createdAt != null ? todo.createdAt.toLocalDate() : ''}"></td>
+                    <td th:if="${!trash}" th:attr="data-label=#{todo.actions}">
                         <a th:href="@{/todos/{id}/edit(id=${todo.id})}" class="link" th:text="#{todo.edit}">編集</a>
                         <form method="post" class="inline-form" th:action="@{/todo/{id}/duplicate(id=${todo.id})}">
                             <button type="submit" class="link-button" th:text="#{todo.duplicate}">複製</button>
@@ -184,7 +208,7 @@
                         <a class="link" th:href="@{/todos/{id}/delete(id=${todo.id})}"
                             th:attr="data-delete-action=@{/todos/{id}(id=${todo.id})},data-delete-title=${todo.title}" th:text="#{todo.delete}">削除</a>
                     </td>
-                    <td th:if="${trash}">
+                    <td th:if="${trash}" th:attr="data-label=#{todo.actions}">
                         <form th:action="@{/todos/{id}/restore(id=${todo.id})}" method="post">
                             <button type="submit" class="btn sub" th:text="#{todo.restore}">戻す</button>
                         </form>
