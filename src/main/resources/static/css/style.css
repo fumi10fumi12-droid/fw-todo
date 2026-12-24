@@ -42,6 +42,10 @@ body {
     font-weight: bold;
 }
 
+.todo-table tbody tr.overdue-row td {
+    background-color: #fef2f2;
+}
+
 .calendar-navigation {
     display: flex;
     justify-content: space-between;
