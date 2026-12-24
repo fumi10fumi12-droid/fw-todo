@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{subtasks.detail}">やることの詳細</title>
+    <th:block th:replace="~{fragments/theme :: init}"></th:block>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script defer th:src="@{/js/shortcuts.js}"></script>
+    <script defer th:src="@{/js/time-tracking.js}"></script>
+</head>
+<body>
+    <main class="container todo-detail">
+        <div th:replace="~{fragments/language :: switcher}"></div>
+        <p><a class="link" th:href="@{/todos}" th:text="#{todos.back}">一覧に戻る</a></p>
+        <h1 class="page-title" th:text="${todo.title}"></h1>
+        <p class="todo-detail-notes" th:unless="${#strings.isEmpty(todo.detail)}" th:text="${todo.detail}"></p>
+        <p>
+            <span th:text="${todo.completed} ? #{todo.completed} : #{todo.incomplete}">未完了</span>
+            <span th:if="${todo.dueDate != null}" th:text="#{subtasks.dueDate(${todo.dueDate})}"></span>
+            <a class="link" th:href="@{/todos/{id}/edit(id=${todo.id})}" th:text="#{todo.edit}">編集</a>
+        </p>
+        <form method="post" class="subtask-add" th:action="@{/todo/{id}/duplicate(id=${todo.id})}">
+            <label><input type="checkbox" name="includeSubtasks" value="true"> <span th:text="#{todo.duplicateSubtasks}">サブタスクも複製する</span></label>
+            <button class="btn sub" type="submit" th:text="#{todo.duplicate}">複製</button>
+        </form>
+
+        <section class="time-tracking" id="task-timer" th:attr="data-todo-id=${todo.id},data-csrf=${_csrf.token}">
+            <h2 th:text="#{time.tracking}">時間の記録</h2>
+            <p><span th:text="#{time.estimate}">見積もり</span> <span th:text="${todo.estimatedMinutes != null ? todo.estimatedMinutes : 0}"></span> <span th:text="#{time.minutes}">分</span></p>
+            <p><span th:text="#{time.actual}">実績</span> <span id="actual-minutes" th:text="${todo.actualMinutes != null ? todo.actualMinutes : 0}"></span> <span th:text="#{time.minutes}">分</span></p>
+            <div th:if="${todo.estimatedMinutes != null and todo.estimatedMinutes > 0}">
+                <progress id="time-progress" max="100"
+                    th:value="${T(java.lang.Math).min(100, (todo.actualMinutes * 100.0) / todo.estimatedMinutes)}"
+                    th:classappend="${todo.actualMinutes * 100.0 / todo.estimatedMinutes <= 80} ? ' time-safe' : (${todo.actualMinutes <= todo.estimatedMinutes} ? ' time-caution' : ' time-over')"></progress>
+            </div>
+            <p id="timer-display">00:00:00</p>
+            <button type="button" class="btn" id="timer-toggle"
+                th:attr="data-start=#{time.start},data-stop=#{time.stop},data-error=#{time.error}" th:text="#{time.start}">計測開始</button>
+        </section>
+
+        <section class="subtask-panel" aria-labelledby="subtasks-title">
+            <h2 id="subtasks-title" th:text="#{subtasks.title}">サブタスク</h2>
+            <label for="subtask-progress" th:text="#{subtasks.progress(${progress.completed},${progress.total},${progress.percentage()})}"></label>
+            <progress id="subtask-progress" max="100" th:value="${progress.percentage()}"></progress>
+            <p th:if="${todo.subtasks.isEmpty()}" th:text="#{subtasks.empty}">サブタスクはまだありません。</p>
+            <ul th:unless="${todo.subtasks.isEmpty()}" class="subtask-list">
+                <li th:each="subtask : ${todo.subtasks}" class="subtask-row">
+                    <form method="post" class="subtask-toggle"
+                        th:action="@{/todo/{parentId}/subtasks/{id}/toggle(parentId=${todo.id},id=${subtask.id})}">
+                        <label>
+                            <input type="checkbox" th:checked="${subtask.completed}" data-subtask-toggle>
+                            <span th:text="${subtask.title}"></span>
+                        </label>
+                        <noscript><button type="submit" class="btn sub" th:text="#{common.save}">保存する</button></noscript>
+                    </form>
+                    <form method="post" th:action="@{/todo/{parentId}/subtasks/{id}/delete(parentId=${todo.id},id=${subtask.id})}"
+                        th:attr="data-subtask-delete=#{subtasks.confirmDelete(${subtask.title})}">
+                        <button type="submit" class="btn sub" th:text="#{todo.delete}"
+                            th:attr="aria-label=#{subtasks.deleteNamed(${subtask.title})}">削除</button>
+                    </form>
+                </li>
+            </ul>
+
+            <form method="post" class="subtask-add" th:object="${subtaskForm}"
+                th:action="@{/todo/{id}/subtasks(id=${todo.id})}">
+                <div>
+                    <label class="form-label" for="title" th:text="#{subtasks.input}">サブタスク名</label>
+                    <input class="form-input" id="title" th:field="*{title}" maxlength="255" required>
+                    <p class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></p>
+                </div>
+                <button class="btn" type="submit" th:text="#{subtasks.add}">追加</button>
+            </form>
+        </section>
+    </main>
+    <script>
+        for (const checkbox of document.querySelectorAll("[data-subtask-toggle]")) {
+            checkbox.addEventListener("change", () => checkbox.form.requestSubmit());
+        }
+        for (const form of document.querySelectorAll("[data-subtask-delete]")) {
+            form.addEventListener("submit", (event) => {
+                if (!window.confirm(form.dataset.subtaskDelete)) {
+                    event.preventDefault();
+                }
+            });
+        }
+    </script>
+</body>
+</html>

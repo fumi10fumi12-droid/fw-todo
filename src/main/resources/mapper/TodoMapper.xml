@@ -1,10 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.todoapp.TodoMapper">
-    <select id="search" resultType="com.example.todoapp.Todo">
-        SELECT id, title, category, priority, due_date, completed
-        FROM todos
+    <resultMap id="todoWithSubtasks" type="com.example.todoapp.Todo" autoMapping="true">
+        <id property="id" column="id"/>
+        <collection property="subtasks" ofType="com.example.todoapp.Todo"
+            column="{parentId=id,userId=user_id}" select="selectSubtasks"/>
+    </resultMap>
+    <resultMap id="subtaskProgress" type="com.example.todoapp.SubtaskProgress">
+        <constructor>
+            <arg column="total_count" javaType="_long"/>
+            <arg column="completed_count" javaType="_long"/>
+        </constructor>
+    </resultMap>
+    <sql id="todoDetails">
+        id, user_id, parent_id, title, detail, category, priority, pinned,
+        due_date, completed, completed_at, deleted_at, created_at, updated_at,
+        estimated_minutes, actual_minutes, archived, archived_at
+    </sql>
+    <sql id="searchFilters">
         <where>
+            user_id = #{userId}
+            AND parent_id IS NULL
             <if test="keyword != null and keyword != ''">
                 AND title LIKE CONCAT('%', #{keyword}, '%')
             </if>
@@ -17,24 +33,104 @@
             <if test="to != null">
                 AND due_date &lt;= #{to}
             </if>
+            <if test="showCompleted == false">
+                AND completed = FALSE
+            </if>
+            <choose>
+                <when test="trash">
+                    AND deleted_at IS NOT NULL
+                </when>
+                <otherwise>
+                    AND deleted_at IS NULL
+                    AND archived = FALSE
+                </otherwise>
+            </choose>
         </where>
+    </sql>
+
+    <select id="search" resultType="com.example.todoapp.Todo">
+        SELECT id, user_id, title, category, priority, pinned, due_date, completed, completed_at, deleted_at
+        <if test="sort != null">, created_at</if>
+        FROM todos
+        <include refid="searchFilters"/>
+        ORDER BY pinned DESC,
         <choose>
-            <when test="order == 'desc'">
-                ORDER BY due_date DESC
-            </when>
-            <otherwise>
-                ORDER BY due_date ASC
-            </otherwise>
+            <when test="sort == 'createdAt'">created_at</when>
+            <when test="sort == 'title'">title</when>
+            <when test="sort == 'completed'">completed</when>
+            <when test="sort == 'category'">category</when>
+            <when test="sort == 'priority'">priority</when>
+            <otherwise>due_date</otherwise>
         </choose>
+        <choose>
+            <when test="direction == 'desc' or (direction == null and order == 'desc')">DESC</when>
+            <otherwise>ASC</otherwise>
+        </choose>
+        <if test="sort != null">, id ASC</if>
+        <if test="limit != null">
+            LIMIT #{limit} OFFSET #{offset}
+        </if>
+    </select>
+    <select id="countSearch" resultType="int">
+        SELECT COUNT(*)
+        FROM todos
+        <include refid="searchFilters"/>
     </select>
     <insert id="insert" parameterType="com.example.todoapp.Todo" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO todos (title, detail, category, priority, due_date, completed)
-        VALUES (#{title}, #{detail}, #{category}, #{priority}, #{dueDate}, COALESCE(#{completed}, FALSE))
+        INSERT INTO todos (user_id, parent_id, title, detail, category, priority, due_date, completed,
+            estimated_minutes, actual_minutes)
+        VALUES (#{userId}, #{parentId,jdbcType=BIGINT}, #{title}, #{detail}, #{category},
+            #{priority}, #{dueDate}, COALESCE(#{completed}, FALSE), #{estimatedMinutes}, COALESCE(#{actualMinutes}, 0))
     </insert>
+    <select id="findOwnerId" resultType="java.lang.Long">
+        SELECT user_id FROM todos WHERE id = #{id}
+    </select>
     <select id="findById" resultType="com.example.todoapp.Todo">
-        SELECT id, title, detail, category, priority, due_date, completed, created_at, updated_at
+        SELECT <include refid="todoDetails"/>
         FROM todos
         WHERE id = #{id}
+          AND user_id = #{userId}
+          AND parent_id IS NULL
+          AND deleted_at IS NULL
+    </select>
+    <select id="findWithSubtasks" resultMap="todoWithSubtasks">
+        SELECT <include refid="todoDetails"/>
+        FROM todos
+        WHERE id = #{id} AND user_id = #{userId} AND parent_id IS NULL AND deleted_at IS NULL
+    </select>
+    <select id="selectSubtasks" parameterType="map" resultType="com.example.todoapp.Todo">
+        SELECT <include refid="todoDetails"/>
+        FROM todos
+        WHERE parent_id = #{parentId} AND user_id = #{userId} AND deleted_at IS NULL
+        ORDER BY id
+    </select>
+    <select id="findSubtask" resultType="com.example.todoapp.Todo">
+        SELECT <include refid="todoDetails"/>
+        FROM todos
+        WHERE id = #{id} AND parent_id = #{parentId} AND user_id = #{userId} AND deleted_at IS NULL
+    </select>
+    <select id="countSubtasks" resultMap="subtaskProgress">
+        SELECT COUNT(*) AS total_count, COUNT(CASE WHEN completed = TRUE THEN 1 END) AS completed_count
+        FROM todos
+        WHERE parent_id = #{parentId} AND user_id = #{userId} AND deleted_at IS NULL
+        GROUP BY parent_id
+    </select>
+    <update id="updateCompletion">
+        UPDATE todos
+        SET completed = #{completed}, completed_at = #{completedAt}
+        WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
+    </update>
+    <update id="softDeleteSubtask">
+        UPDATE todos SET deleted_at = CURRENT_TIMESTAMP
+        WHERE id = #{id} AND parent_id = #{parentId} AND user_id = #{userId} AND deleted_at IS NULL
+    </update>
+    <select id="lockById" resultType="com.example.todoapp.Todo">
+        SELECT <include refid="todoDetails"/>
+        FROM todos
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND parent_id IS NULL
+        FOR UPDATE
     </select>
     <update id="update" parameterType="com.example.todoapp.Todo">
         UPDATE todos
@@ -43,11 +139,141 @@
             category = #{category},
             priority = #{priority},
             due_date = #{dueDate},
-            completed = #{completed}
+            estimated_minutes = #{estimatedMinutes},
+            completed = #{completed},
+            completed_at = #{completedAt}
         WHERE id = #{id}
+          AND user_id = #{userId}
+          AND parent_id IS NULL
+          AND deleted_at IS NULL
     </update>
-    <delete id="deleteById">
-        DELETE FROM todos
+    <update id="updatePinned">
+        UPDATE todos
+        SET pinned = #{pinned}
         WHERE id = #{id}
+          AND user_id = #{userId}
+          AND parent_id IS NULL
+          AND deleted_at IS NULL
+    </update>
+    <update id="softDeleteById">
+        UPDATE todos
+        SET deleted_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND parent_id IS NULL
+          AND deleted_at IS NULL
+    </update>
+    <select id="hasOtherOwners" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM todos
+            WHERE user_id != #{userId}
+              AND id IN
+            <foreach collection="ids" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        )
+    </select>
+    <select id="lockActiveIds" resultType="java.lang.Long">
+        SELECT id FROM todos
+        WHERE user_id = #{userId}
+          AND parent_id IS NULL
+          AND deleted_at IS NULL
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY id
+        FOR UPDATE
+    </select>
+    <update id="softDeleteByIds">
+        UPDATE todos
+        SET deleted_at = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId}
+          AND parent_id IS NULL
+          AND deleted_at IS NULL
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+    <update id="updateCompletionByIds">
+        UPDATE todos SET completed = #{completed}, completed_at = #{completedAt}
+        WHERE user_id = #{userId} AND deleted_at IS NULL AND parent_id IS NULL
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+    <update id="addActualMinutes">
+        UPDATE todos SET actual_minutes = COALESCE(actual_minutes, 0) + #{minutes}
+        WHERE id = #{id} AND user_id = #{userId} AND parent_id IS NULL AND deleted_at IS NULL
+    </update>
+    <update id="archiveTodo">
+        UPDATE todos SET archived = TRUE, archived_at = CURRENT_TIMESTAMP
+        WHERE id = #{id} AND user_id = #{userId} AND completed = TRUE AND deleted_at IS NULL AND parent_id IS NULL
+    </update>
+    <update id="unarchiveTodo">
+        UPDATE todos SET archived = FALSE, archived_at = NULL
+        WHERE id = #{id} AND user_id = #{userId} AND archived = TRUE AND deleted_at IS NULL AND parent_id IS NULL
+    </update>
+    <select id="findArchived" resultType="com.example.todoapp.Todo">
+        SELECT <include refid="todoDetails"/> FROM todos
+        WHERE user_id = #{userId} AND archived = TRUE AND deleted_at IS NULL AND parent_id IS NULL
+        ORDER BY archived_at DESC
+    </select>
+    <update id="autoArchive">
+        UPDATE todos SET archived = TRUE, archived_at = CURRENT_TIMESTAMP
+        WHERE completed = TRUE AND archived = FALSE AND deleted_at IS NULL AND parent_id IS NULL
+          AND completed_at IS NOT NULL AND completed_at &lt;= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL #{days} DAY)
+    </update>
+    <delete id="permanentlyDeleteArchived">
+        DELETE FROM todos WHERE id = #{id} AND user_id = #{userId} AND archived = TRUE AND parent_id IS NULL
     </delete>
+    <update id="restoreById">
+        UPDATE todos
+        SET deleted_at = NULL
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND parent_id IS NULL
+          AND deleted_at IS NOT NULL
+    </update>
+    <select id="dashboardCounts" resultType="map">
+        SELECT COUNT(*) AS total,
+               COALESCE(SUM(CASE WHEN completed = TRUE THEN 1 ELSE 0 END), 0) AS completed,
+               COALESCE(SUM(CASE WHEN completed = FALSE THEN 1 ELSE 0 END), 0) AS incomplete,
+               COALESCE(SUM(CASE WHEN completed = FALSE AND due_date &lt; CURRENT_DATE THEN 1 ELSE 0 END), 0) AS overdue
+        FROM todos WHERE user_id = #{userId} AND parent_id IS NULL AND deleted_at IS NULL AND archived = FALSE
+    </select>
+    <select id="dashboardStatuses" resultType="map">
+        SELECT completed AS status, COUNT(*) AS total FROM todos
+        WHERE user_id = #{userId} AND parent_id IS NULL AND deleted_at IS NULL AND archived = FALSE
+        GROUP BY completed ORDER BY completed
+    </select>
+    <select id="dashboardCategories" resultType="map">
+        SELECT category AS label, COUNT(*) AS total FROM todos
+        WHERE user_id = #{userId} AND parent_id IS NULL AND deleted_at IS NULL AND archived = FALSE
+        GROUP BY category ORDER BY total DESC, category
+    </select>
+    <select id="dashboardCompletions" resultType="map">
+        SELECT DATE(completed_at) AS day, COUNT(*) AS total FROM todos
+        WHERE user_id = #{userId} AND parent_id IS NULL AND deleted_at IS NULL AND archived = FALSE
+          AND completed = TRUE AND completed_at &gt;= DATE_SUB(CURRENT_DATE, INTERVAL 6 DAY)
+        GROUP BY DATE(completed_at) ORDER BY day
+    </select>
+    <select id="dashboardYearCompletions" resultType="map">
+        SELECT DATE(completed_at) AS day, COUNT(*) AS total FROM todos
+        WHERE user_id = #{userId} AND parent_id IS NULL AND deleted_at IS NULL AND archived = FALSE
+          AND completed = TRUE AND completed_at &gt;= DATE_SUB(CURRENT_DATE, INTERVAL 364 DAY)
+          AND completed_at &lt; DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)
+        GROUP BY DATE(completed_at) ORDER BY day
+    </select>
+    <select id="findTitleAnyState" resultType="string">
+        SELECT title FROM todos WHERE id = #{id} AND user_id = #{userId}
+    </select>
+    <select id="findPendingDeadlines" resultType="com.example.todoapp.Todo">
+        SELECT id, title, due_date FROM todos
+        WHERE user_id = #{userId} AND parent_id IS NULL AND deleted_at IS NULL
+          AND archived = FALSE AND completed = FALSE AND due_date IS NOT NULL
+        ORDER BY due_date ASC, id ASC
+    </select>
 </mapper>

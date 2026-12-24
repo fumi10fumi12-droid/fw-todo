@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{user.edit}">ユーザー編集</title>
+    <th:block th:replace="~{fragments/theme :: init}"></th:block>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <main class="container login-container">
+        <div th:replace="~{fragments/language :: switcher}"></div>
+        <h1 class="page-title" th:text="#{user.edit}">ユーザー編集</h1>
+        <p><span th:text="#{common.field(#{user.username})}">ユーザー名：</span> <strong th:text="${account.username}"></strong></p>
+        <form th:action="@{/admin/users/{id}/edit(id=${account.id})}" th:object="${editForm}" method="post">
+            <p class="error" th:each="message : ${#fields.globalErrors()}" th:text="${message}"></p>
+            <div class="form-row">
+                <label class="form-label" for="role" th:text="#{user.role}">ロール</label>
+                <select id="role" class="form-input" th:field="*{role}">
+                    <option value="USER" th:text="#{user.role.user}">USER（一般）</option>
+                    <option value="ADMIN" th:text="#{user.role.admin}">ADMIN（管理者）</option>
+                </select>
+                <p class="error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></p>
+            </div>
+            <div class="form-row">
+                <label><input type="checkbox" th:field="*{enabled}"> <span th:text="#{user.enabled}">有効</span></label>
+            </div>
+            <div class="form-row">
+                <label class="form-label" for="newPassword" th:text="#{user.newPassword}">新しいパスワード（変更する場合のみ）</label>
+                <input class="form-input" id="newPassword" name="newPassword" type="password" autocomplete="new-password">
+                <p class="error" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}"></p>
+            </div>
+            <button class="btn" type="submit" th:text="#{common.save}">保存する</button>
+            <a class="btn sub" th:href="@{/admin/users}" th:text="#{common.back}">戻る</a>
+        </form>
+    </main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<body>
+    <nav th:fragment="switcher" class="language-switch"
+        th:attr="aria-label=#{language.label}">
+        <a th:if="${languageLinks != null}" class="link" lang="ja" hreflang="ja" th:href="${languageLinks.ja}"
+            th:attr="aria-current=${#locale.language == 'ja' ? 'true' : null}">日本語</a>
+        <a th:if="${languageLinks != null}" class="link" lang="en" hreflang="en" th:href="${languageLinks.en}"
+            th:attr="aria-current=${#locale.language == 'en' ? 'true' : null}">English</a>
+        <button id="theme-toggle" class="theme-toggle" type="button"
+            th:attr="data-light-label=#{theme.light},data-dark-label=#{theme.dark},aria-label=#{theme.dark}">
+            <span class="material-icons" aria-hidden="true">dark_mode</span>
+        </button>
+        <script defer src="/js/theme.js"></script>
+    </nav>
+</body>
+</html>

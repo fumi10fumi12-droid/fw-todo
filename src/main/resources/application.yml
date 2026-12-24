@@ -1,0 +1,3 @@
+todo:
+  archive:
+    days: ${TODO_ARCHIVE_DAYS:30}

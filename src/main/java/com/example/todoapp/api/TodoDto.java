@@ -15,8 +15,11 @@ public class TodoDto {
     private Integer priority;
     private LocalDate dueDate;
     private Boolean completed;
+    private LocalDateTime completedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private Integer estimatedMinutes;
+    private Integer actualMinutes;
 
     public static TodoDto from(Todo todo) {
         TodoDto dto = new TodoDto();
@@ -24,11 +27,14 @@ public class TodoDto {
         dto.setTitle(todo.getTitle());
         dto.setDetail(todo.getDetail());
         dto.setCategory(todo.getCategory());
-        dto.setPriority(todo.getPriority());
+        dto.setPriority(todo.getPriority() == null ? null : todo.getPriority().getCode());
         dto.setDueDate(todo.getDueDate());
         dto.setCompleted(todo.getCompleted());
+        dto.setCompletedAt(todo.getCompletedAt());
         dto.setCreatedAt(todo.getCreatedAt());
         dto.setUpdatedAt(todo.getUpdatedAt());
+        dto.setEstimatedMinutes(todo.getEstimatedMinutes());
+        dto.setActualMinutes(todo.getActualMinutes());
         return dto;
     }
 }

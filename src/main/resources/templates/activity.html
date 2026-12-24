@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{activity.title}">アクティビティ</title><link rel="stylesheet" href="/css/style.css">
+</head>
+<body><main class="container activity-page">
+    <div th:replace="~{fragments/language :: switcher}"></div>
+    <h1 class="page-title" th:text="#{activity.title}">アクティビティ</h1>
+    <p><a class="link" th:href="@{/todos}" th:text="#{todos.back}">一覧へ戻る</a></p>
+    <nav class="activity-filters" th:attr="aria-label=#{activity.filter}">
+        <a class="btn sub" th:classappend="${action == '' ? 'active' : ''}" th:href="@{/activity}" th:text="#{activity.all}">すべて</a>
+        <a th:each="type : ${actions}" class="btn sub" th:classappend="${action == type ? 'active' : ''}"
+           th:href="@{/activity(action=${type})}" th:text="#{${'activity.' + type.toLowerCase()}}"></a>
+    </nav>
+    <ol class="activity-timeline">
+        <li th:each="entry : ${activities}" th:class="'activity-item activity-' + ${entry.actionType.toLowerCase()}">
+            <span class="activity-icon" aria-hidden="true"></span>
+            <div><strong th:text="#{${'activity.' + entry.actionType.toLowerCase()}}"></strong>
+                <span th:text="${entry.targetTitle}"></span>
+                <time th:datetime="${entry.createdAt}" th:text="${entry.createdAt}"></time>
+            </div>
+        </li>
+    </ol>
+    <p th:if="${activities.isEmpty()}" th:text="#{activity.empty}">履歴はありません。</p>
+</main></body></html>

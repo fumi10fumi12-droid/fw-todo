@@ -1,15 +1,18 @@
 <!DOCTYPE html>
-<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ToDo</title>
+    <title th:text="#{app.name}">ToDo</title>
+    <th:block th:replace="~{fragments/theme :: init}"></th:block>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
     <div class="container">
-        <h1 class="page-title" th:text="${title}">ページタイトル</h1>
-        <p>今日やることを確認しましょう。</p>
+        <div th:replace="~{fragments/language :: switcher}"></div>
+        <h1 class="page-title" th:text="#{app.name}">ページタイトル</h1>
+        <p th:text="#{app.welcome}">今日やることを確認しましょう。</p>
     </div>
 </body>
 </html>

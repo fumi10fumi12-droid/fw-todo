@@ -1,57 +1,74 @@
 <!DOCTYPE html>
-<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>編集</title>
+    <title th:text="#{todo.edit}">編集</title>
+    <th:block th:replace="~{fragments/theme :: init}"></th:block>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css">
+    <script defer src="/js/smart-date.js"></script>
+    <script defer src="/js/time-tracking.js"></script>
+    <script defer src="/js/shortcuts.js"></script>
 </head>
 <body>
     <div class="container">
-        <h1 class="page-title">編集</h1>
+        <div th:replace="~{fragments/language :: switcher}"></div>
+        <h1 class="page-title" th:text="#{todo.edit}">編集</h1>
         <form th:action="@{/todos/{id}/confirm(id=${todo.id})}" th:object="${todo}" method="post">
             <div class="form-row">
-                <label class="form-label" for="title">やること</label>
+                <label class="form-label" for="title" th:text="#{todo.title}">やること</label>
                 <input id="title" type="text" th:field="*{title}" class="form-input">
                 <p class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></p>
             </div>
             <div class="form-row">
-                <label class="form-label" for="detail">メモ</label>
+                <label class="form-label" for="detail" th:text="#{todo.detail}">メモ</label>
                 <input id="detail" type="text" th:field="*{detail}" class="form-input">
                 <p class="error" th:if="${#fields.hasErrors('detail')}" th:errors="*{detail}"></p>
             </div>
             <div class="form-row">
-                <label class="form-label" for="category">ジャンル</label>
+                <label class="form-label" for="category" th:text="#{todo.category}">ジャンル</label>
                 <select id="category" th:field="*{category}" class="form-input">
-                    <option value="">選んでください</option>
-                    <option value="デザイン">デザイン</option>
-                    <option value="マーケティング">マーケティング</option>
-                    <option value="プログラミング">プログラミング</option>
-                    <option value="資格">資格</option>
-                    <option value="就職活動">就職活動</option>
+                    <option value="" th:text="#{common.choose}">選んでください</option>
+                    <option value="デザイン" th:text="#{category.デザイン}">デザイン</option>
+                    <option value="マーケティング" th:text="#{category.マーケティング}">マーケティング</option>
+                    <option value="プログラミング" th:text="#{category.プログラミング}">プログラミング</option>
+                    <option value="資格" th:text="#{category.資格}">資格</option>
+                    <option value="就職活動" th:text="#{category.就職活動}">就職活動</option>
                 </select>
                 <p class="error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></p>
             </div>
             <div class="form-row">
-                <label class="form-label" for="priority">優先度</label>
+                <label class="form-label" for="priority" th:text="#{todo.priority}">優先度</label>
                 <select id="priority" th:field="*{priority}" class="form-input">
-                    <option value="">選んでください</option>
-                    <option value="1">高</option>
-                    <option value="2">中</option>
-                    <option value="3">低</option>
+                    <option value="" th:text="#{common.choose}">選んでください</option>
+                    <option th:each="option : ${priorityOptions}" th:value="${option}" th:text="#{${'priority.' + option.name()}}"></option>
                 </select>
                 <p class="error" th:if="${#fields.hasErrors('priority')}" th:errors="*{priority}"></p>
             </div>
             <div class="form-row">
-                <label class="form-label" for="dueDate">期限</label>
-                <input id="dueDate" type="date" th:field="*{dueDate}" class="form-input">
+                <label class="form-label" for="dueDateText" th:text="#{todo.dueDate}">期限</label>
+                <input id="dueDateText" type="text" data-smart-date class="form-input"
+                    th:value="${todo.dueDate}" th:attr="placeholder=#{smartDate.placeholder},data-preview=#{smartDate.preview},data-invalid=#{smartDate.invalid},data-unavailable=#{smartDate.unavailable}">
+                <input type="hidden" th:field="*{dueDate}">
+                <p class="smart-date-preview" data-smart-date-preview aria-live="polite"></p>
+            </div>
+            <div class="form-row">
+                <label class="form-label" for="estimateHours" th:text="#{time.estimate}">見積もり時間</label>
+                <div class="time-estimate-inputs">
+                    <input id="estimateHours" type="number" min="0" max="999" class="form-input"
+                        th:value="${todo.estimatedMinutes != null ? todo.estimatedMinutes / 60 : 0}" th:attr="aria-label=#{time.hours}">
+                    <input id="estimateMinutes" type="number" min="0" max="59" class="form-input"
+                        th:value="${todo.estimatedMinutes != null ? todo.estimatedMinutes % 60 : 0}" th:attr="aria-label=#{time.minutes}">
+                </div>
+                <input type="hidden" th:field="*{estimatedMinutes}" id="estimatedMinutes">
             </div>
             <div class="form-row completed-row">
-                <label class="form-label" for="completed">完了</label>
+                <label class="form-label" for="completed" th:text="#{todo.completed}">完了</label>
                 <input id="completed" type="checkbox" th:field="*{completed}" class="completed-checkbox">
             </div>
-            <button type="submit" class="btn">確認する</button>
-            <a th:href="@{/todos}" class="btn sub">一覧へ</a>
+            <button type="submit" class="btn" th:text="#{common.confirm}">確認する</button>
+            <a th:href="@{/todos}" class="btn sub" th:text="#{common.backList}">一覧へ</a>
         </form>
     </div>
 </body>

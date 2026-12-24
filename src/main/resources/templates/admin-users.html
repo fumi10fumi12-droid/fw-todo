@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{user.admin}">ユーザー管理</title>
+    <th:block th:replace="~{fragments/theme :: init}"></th:block>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <main class="container">
+        <div th:replace="~{fragments/language :: switcher}"></div>
+        <h1 class="page-title" th:text="#{user.admin}">ユーザー管理</h1>
+        <p><a class="link" th:href="@{/todos}" th:text="#{todos.backLong}">やること一覧に戻る</a></p>
+        <p class="flash" role="status" th:if="${message}" th:text="${message}"></p>
+        <table class="todo-table">
+            <thead>
+                <tr>
+                    <th scope="col" th:text="#{user.username}">ユーザー名</th>
+                    <th scope="col" th:text="#{user.role}">ロール</th>
+                    <th scope="col" th:text="#{todo.status}">状態</th>
+                    <th scope="col" th:text="#{todo.actions}">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="user : ${users}">
+                    <td th:text="${user.username}"></td>
+                    <td th:text="#{${user.role == 'ADMIN' ? 'user.role.admin' : 'user.role.user'}}"></td>
+                    <td th:text="${user.enabled} ? #{user.enabled} : #{user.disabled}"></td>
+                    <td>
+                        <a class="link" th:href="@{/admin/users/{id}/edit(id=${user.id})}" th:text="#{todo.edit}">編集</a>
+                        <form class="logout-form" th:if="${user.id != currentUserId}"
+                            method="post" th:action="@{/admin/users/{id}/delete(id=${user.id})}"
+                            th:attr="data-delete-user=#{user.confirmDelete(${user.username})}">
+                            <button class="btn sub" type="submit" disabled th:text="#{todo.delete}">削除</button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </main>
+    <script>
+        for (const form of document.querySelectorAll("[data-delete-user]")) {
+            form.addEventListener("submit", (event) => {
+                if (!window.confirm(form.dataset.deleteUser)) {
+                    event.preventDefault();
+                }
+            });
+            form.querySelector("button").disabled = false;
+        }
+    </script>
+</body>
+</html>

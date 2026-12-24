@@ -1,22 +1,26 @@
 <!DOCTYPE html>
-<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>削除確認</title>
+    <title th:text="#{todo.deleteConfirm}">削除確認</title>
+    <th:block th:replace="~{fragments/theme :: init}"></th:block>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
     <div class="container">
-        <h1 class="page-title">削除確認</h1>
-        <p class="confirm-value">やること：<span th:text="${todo.title}"></span></p>
-        <p class="confirm-value">ジャンル：<span th:text="${todo.category}"></span></p>
-        <p class="confirm-value">期限：<span th:text="${todo.dueDate}"></span></p>
+        <div th:replace="~{fragments/language :: switcher}"></div>
+        <h1 class="page-title" th:text="#{todo.deleteConfirm}">削除確認</h1>
+        <p th:text="#{todo.confirmDelete}">本当に削除しますか？</p>
+        <p class="confirm-value"><span th:text="#{common.field(#{todo.title})}">やること：</span> <span th:text="${todo.title}"></span></p>
+        <p class="confirm-value"><span th:text="#{common.field(#{todo.category})}">ジャンル：</span> <span th:text="${#messages.msgOrNull('category.' + todo.category) ?: todo.category}"></span></p>
+        <p class="confirm-value"><span th:text="#{common.field(#{todo.dueDate})}">期限：</span> <span th:text="${todo.dueDate}"></span></p>
         <div class="confirm-actions">
             <form th:action="@{/todos/{id}/delete(id=${todo.id})}" method="post">
-                <button type="submit" class="btn">消す</button>
+                <button type="submit" class="btn" th:text="#{common.remove}">消す</button>
             </form>
-            <a th:href="@{/todos}" class="btn sub">やめる</a>
+            <a th:href="@{/todos}" class="btn sub" th:text="#{common.stop}">やめる</a>
         </div>
     </div>
 </body>

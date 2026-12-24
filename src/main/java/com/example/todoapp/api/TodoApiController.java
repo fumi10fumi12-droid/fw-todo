@@ -7,14 +7,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.example.todoapp.Priority;
 import com.example.todoapp.Todo;
 import com.example.todoapp.TodoService;
+import com.example.todoapp.UiMessages;
+import com.example.todoapp.error.TodoNotFoundException;
+import com.example.todoapp.security.TodoUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -32,9 +37,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class TodoApiController {
 
     private final TodoService todoService;
+    private final UiMessages messages;
 
-    public TodoApiController(TodoService todoService) {
+    public TodoApiController(TodoService todoService, UiMessages messages) {
         this.todoService = todoService;
+        this.messages = messages;
     }
 
     @GetMapping
@@ -45,8 +52,9 @@ public class TodoApiController {
             @RequestParam(name = "from", required = false)
             @DateTimeFormat(iso = ISO.DATE) LocalDate from,
             @RequestParam(name = "to", required = false)
-            @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
-        List<Todo> todos = todoService.search(keyword, category, order, from, to);
+            @DateTimeFormat(iso = ISO.DATE) LocalDate to,
+            @AuthenticationPrincipal TodoUser user) {
+        List<Todo> todos = todoService.search(user.getId(), keyword, category, order, from, to);
         return todos.stream()
                 .map(todo -> TodoDto.from(todoService.findById(todo.getId())))
                 .toList();
@@ -56,15 +64,26 @@ public class TodoApiController {
     public ResponseEntity<?> getTodo(@PathVariable("id") Long id) {
         Todo todo = todoService.findById(id);
         if (todo == null) {
-            return notFound("/api/todos/" + id);
+            throw new TodoNotFoundException();
         }
         return ResponseEntity.ok(TodoDto.from(todo));
     }
+
+    @PostMapping("/{id}/time")
+    public ResponseEntity<?> addTime(@PathVariable Long id, @RequestBody TimeLogRequest request) {
+        int updated = todoService.addActualMinutes(id, request.minutes());
+        if (updated == 0) throw new TodoNotFoundException();
+        Todo todo = todoService.findById(id);
+        return ResponseEntity.ok(TodoDto.from(todo));
+    }
+
+    public record TimeLogRequest(int minutes) { }
 
     @PostMapping
     public ResponseEntity<?> createTodo(
             @Valid @RequestBody TodoRequest request,
             BindingResult bindingResult,
+            @AuthenticationPrincipal TodoUser user,
             HttpServletRequest httpRequest) {
         if (bindingResult.hasErrors()) {
             return badRequest(bindingResult, httpRequest);
@@ -73,7 +92,7 @@ public class TodoApiController {
         if (todo.getCompleted() == null) {
             todo.setCompleted(false);
         }
-        todoService.create(todo);
+        todoService.create(user.getId(), todo);
         Todo created = todoService.findById(todo.getId());
         URI location = URI.create("/api/todos/" + created.getId());
         return ResponseEntity.created(location).body(TodoDto.from(created));
@@ -87,14 +106,14 @@ public class TodoApiController {
             HttpServletRequest httpRequest) {
         Todo existing = todoService.findById(id);
         if (existing == null) {
-            return notFound("/api/todos/" + id);
+            throw new TodoNotFoundException();
         }
         if (bindingResult.hasErrors()) {
             return badRequest(bindingResult, httpRequest);
         }
         Todo todo = toTodo(request);
         todo.setId(id);
-        todoService.update(todo);
+        todoService.update(id, todo);
         Todo updated = todoService.findById(id);
         return ResponseEntity.ok(TodoDto.from(updated));
     }
@@ -103,20 +122,10 @@ public class TodoApiController {
     public ResponseEntity<?> deleteTodo(@PathVariable("id") Long id) {
         Todo existing = todoService.findById(id);
         if (existing == null) {
-            return notFound("/api/todos/" + id);
+            throw new TodoNotFoundException();
         }
         todoService.delete(id);
         return ResponseEntity.noContent().build();
-    }
-
-    private ResponseEntity<Map<String, Object>> notFound(String instance) {
-        Map<String, Object> body = Map.of(
-                "type", "about:blank",
-                "title", "Not Found",
-                "status", HttpStatus.NOT_FOUND.value(),
-                "detail", "指定したToDoは見つかりませんでした",
-                "instance", instance);
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
     }
 
     private Todo toTodo(TodoRequest request) {
@@ -124,7 +133,7 @@ public class TodoApiController {
         todo.setTitle(request.getTitle());
         todo.setDetail(request.getDetail());
         todo.setCategory(request.getCategory());
-        todo.setPriority(request.getPriority());
+        todo.setPriority(Priority.fromCode(request.getPriority()));
         todo.setDueDate(request.getDueDate());
         todo.setCompleted(request.getCompleted());
         return todo;
@@ -136,7 +145,7 @@ public class TodoApiController {
         for (FieldError error : bindingResult.getFieldErrors()) {
             String message = error.getDefaultMessage();
             if ("title".equals(error.getField())
-                    && "やることを入力してください".equals(message)) {
+                    && "NotBlank".equals(error.getCode())) {
                 messagesByField.put("title", message);
             } else {
                 messagesByField.putIfAbsent(error.getField(), message);
@@ -150,7 +159,7 @@ public class TodoApiController {
                 "type", "about:blank",
                 "title", "Bad Request",
                 "status", HttpStatus.BAD_REQUEST.value(),
-                "detail", "入力に誤りがあります",
+                "detail", messages.get("error.badRequest"),
                 "instance", request.getRequestURI(),
                 "errors", errors);
         return ResponseEntity.badRequest().body(body);

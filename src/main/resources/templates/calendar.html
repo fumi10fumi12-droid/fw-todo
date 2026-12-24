@@ -1,53 +1,75 @@
 <!DOCTYPE html>
-<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>カレンダー</title>
+    <title th:text="#{calendar.title}">カレンダー</title>
+    <th:block th:replace="~{fragments/theme :: init}"></th:block>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
     <div class="container">
-        <h1 class="page-title" th:text="|${year}年${month}月|">カレンダー</h1>
+        <div th:replace="~{fragments/language :: switcher}"></div>
+        <h1 class="page-title" th:if="${!weekly}"
+            th:text="${#temporals.format(firstDate, #locale.language == 'en' ? 'MMMM yyyy' : 'yyyy年M月', #locale)}">カレンダー</h1>
+        <h1 class="page-title" th:if="${weekly}" th:text="#{calendar.range(${firstDate},${lastDate})}">カレンダー</h1>
 
         <nav class="calendar-navigation">
             <div class="calendar-navigation-left">
-                <a class="link" th:href="@{/calendar(year=${previousYear},month=${previousMonth})}">前の月</a>
-                <a class="link" th:href="@{/calendar(year=${nextYear},month=${nextMonth})}">次の月</a>
+                <a class="link" th:if="${!weekly}" th:href="@{/calendar(year=${previousYear},month=${previousMonth})}" th:text="#{calendar.previousMonth}">前の月</a>
+                <a class="link" th:if="${!weekly}" th:href="@{/calendar(year=${nextYear},month=${nextMonth})}" th:text="#{calendar.nextMonth}">次の月</a>
+                <a class="link" th:if="${!weekly}" th:href="@{/calendar(view='week',date=${switchDate})}" th:text="#{calendar.week}">週表示</a>
+                <a class="link" th:if="${weekly}" th:href="@{/calendar(view='week',date=${previousWeekDate})}" th:text="#{calendar.previousWeek}">前の週</a>
+                <a class="link" th:if="${weekly}" th:href="@{/calendar(view='week',date=${nextWeekDate})}" th:text="#{calendar.nextWeek}">次の週</a>
+                <a class="link" th:if="${weekly}" th:href="@{/calendar(year=${year},month=${month},date=${switchDate})}" th:text="#{calendar.month}">月表示</a>
             </div>
             <div class="calendar-navigation-right">
-                <a class="link" th:href="@{/todos}">表で見る</a>
-                <a class="link" th:href="@{/todos/new}">新規登録</a>
+                <a class="link" th:href="@{/todos}" th:text="#{calendar.list}">表で見る</a>
+                <a class="link" th:href="@{/todos/new}" th:text="#{todos.new}">新規登録</a>
             </div>
         </nav>
 
-        <table class="calendar-table" th:attr="data-from=${firstDate}, data-to=${lastDate}">
+        <table class="calendar-table" th:attr="data-from=${firstDate}, data-to=${lastDate}, data-view=${weekly ? 'week' : 'month'}">
             <thead>
                 <tr>
-                    <th th:each="weekday : ${weekdays}" th:text="${weekday}"></th>
+                    <th th:each="weekday : ${weekdays}" th:text="#{${'weekday.' + weekday}}"></th>
                 </tr>
             </thead>
             <tbody>
                 <tr th:each="week : ${weeks}">
                     <td th:each="day : ${week}" th:attr="data-date=${day}">
-                        <span th:text="${day != null ? day.dayOfMonth : ''}"></span>
+                        <span th:if="${day != null}" th:text="${weekly ? day.monthValue + '/' + day.dayOfMonth : day.dayOfMonth}"></span>
                     </td>
                 </tr>
             </tbody>
         </table>
+        <p id="weather-source" hidden><small><span th:text="#{calendar.weatherSource}">八千代市の天気予報：</span>
+            <a class="link" href="https://open-meteo.com/">Open-Meteo</a></small></p>
     </div>
-    <script>
+    <script th:inline="javascript">
+        const holidayUnavailableMessage = /*[[#{calendar.holidaysUnavailable}]]*/ "";
+        const moreTodosMessage = /*[[#{calendar.more('__COUNT__')}]]*/ "";
+        const weatherLabels = {
+            "晴れ": /*[[#{weather.晴れ}]]*/ "",
+            "曇り": /*[[#{weather.曇り}]]*/ "",
+            "霧": /*[[#{weather.霧}]]*/ "",
+            "雨": /*[[#{weather.雨}]]*/ "",
+            "雪": /*[[#{weather.雪}]]*/ "",
+            "雷雨": /*[[#{weather.雷雨}]]*/ ""
+        };
         async function displayTodosInCalendar() {
             const calendarTable = document.querySelector(".calendar-table");
             const from = calendarTable.dataset.from;
             const to = calendarTable.dataset.to;
+            const weekly = calendarTable.dataset.view === "week";
             const res = await fetch(`/api/todos?from=${from}&to=${to}`);
             const todos = await res.json();
             const holidayRes = await fetch(`/api/holidays?from=${from}&to=${to}`);
 
             if (holidayRes.headers.has("X-Holidays-Unavailable")) {
                 const message = document.createElement("p");
-                message.textContent = "祝日を取れませんでした";
+                message.textContent = holidayUnavailableMessage;
                 const container = calendarTable.closest(".container");
                 container.insertBefore(message, container.firstChild);
             }
@@ -73,7 +95,8 @@
                 }
 
                 const matchingTodos = todos.filter((todo) => todo.dueDate === date);
-                for (const todo of matchingTodos.slice(0, 3)) {
+                const visibleTodos = weekly ? matchingTodos : matchingTodos.slice(0, 3);
+                for (const todo of visibleTodos) {
                     const todoName = document.createElement("a");
                     todoName.href = `/todos/${todo.id}/edit`;
                     todoName.className = "link";
@@ -85,15 +108,41 @@
                     cell.appendChild(todoName);
                 }
 
-                if (matchingTodos.length > 3) {
+                if (!weekly && matchingTodos.length > 3) {
                     const moreTodos = document.createElement("div");
-                    moreTodos.textContent = `ほか ${matchingTodos.length - 3}件`;
+                    moreTodos.textContent = moreTodosMessage.replace("__COUNT__", matchingTodos.length - 3);
                     cell.appendChild(moreTodos);
                 }
             }
         }
 
+        async function displayWeatherInCalendar() {
+            const calendarTable = document.querySelector(".calendar-table");
+            const { from, to } = calendarTable.dataset;
+            try {
+                const response = await fetch(`/api/weather?from=${from}&to=${to}`);
+                if (!response.ok || response.headers.has("X-Weather-Unavailable")) {
+                    return;
+                }
+
+                const weather = await response.json();
+                for (const cell of calendarTable.querySelectorAll("td[data-date]")) {
+                    const label = weather[cell.dataset.date];
+                    if (!label) {
+                        continue;
+                    }
+                    const forecast = document.createElement("div");
+                    forecast.textContent = weatherLabels[label] || label;
+                    cell.firstElementChild.after(forecast);
+                    document.getElementById("weather-source").hidden = false;
+                }
+            } catch {
+                // Weather is optional, so the calendar and its other content stay visible.
+            }
+        }
+
         displayTodosInCalendar();
+        displayWeatherInCalendar();
     </script>
 </body>
 </html>

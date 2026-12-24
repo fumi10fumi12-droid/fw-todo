@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{login.title}">ログイン</title>
+    <th:block th:replace="~{fragments/theme :: init}"></th:block>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <main class="container login-container">
+        <div th:replace="~{fragments/language :: switcher}"></div>
+        <h1 class="page-title" th:text="#{login.title}">ログイン</h1>
+        <p th:if="${param.error != null}" class="error" role="alert" th:text="#{login.error}">ユーザー名またはパスワードが正しくありません。</p>
+        <p th:if="${param.logout != null}" role="status" th:text="#{login.loggedOut}">ログアウトしました。</p>
+        <p th:if="${param.registered != null}" role="status" th:text="#{login.registered}">ユーザー登録が完了しました。ログインしてください。</p>
+        <form th:action="@{/login}" method="post">
+            <div class="form-row">
+                <label class="form-label" for="username" th:text="#{user.username}">ユーザー名</label>
+                <input class="form-input" id="username" name="username" autocomplete="username" required autofocus>
+            </div>
+            <div class="form-row">
+                <label class="form-label" for="password" th:text="#{user.password}">パスワード</label>
+                <input class="form-input" id="password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="btn" type="submit" th:text="#{login.title}">ログイン</button>
+        </form>
+        <p><a class="link" th:href="@{/register}" th:text="#{user.register}">新規ユーザー登録</a></p>
+    </main>
+</body>
+</html>

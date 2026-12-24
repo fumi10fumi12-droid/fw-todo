@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{archive.title}">アーカイブ</title>
+    <th:block th:replace="~{fragments/theme :: init}"></th:block>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<main class="container">
+    <div th:replace="~{fragments/language :: switcher}"></div>
+    <h1 class="page-title" th:text="#{archive.title}">アーカイブ</h1>
+    <p class="flash" th:if="${message}" th:text="${message}"></p>
+    <a class="link" th:href="@{/todos}" th:text="#{todos.back}">一覧に戻る</a>
+    <p th:if="${todos.isEmpty()}" th:text="#{archive.empty}">アーカイブされたタスクはありません。</p>
+    <table class="todo-table" th:unless="${todos.isEmpty()}">
+        <thead><tr><th th:text="#{todo.title}">題名</th><th th:text="#{todo.status}">状態</th><th th:text="#{archive.archivedAt}">アーカイブ日</th><th th:text="#{todo.actions}">操作</th></tr></thead>
+        <tbody><tr th:each="todo : ${todos}">
+            <td th:text="${todo.title}"></td>
+            <td th:text="#{todo.completed}"></td>
+            <td th:text="${todo.archivedAt}"></td>
+            <td>
+                <form method="post" class="inline-form" th:action="@{/todo/{id}/unarchive(id=${todo.id})}"><button class="btn sub" th:text="#{archive.restore}">復元</button></form>
+                <form method="post" class="inline-form" th:action="@{/todo/{id}/archive/delete(id=${todo.id})}" onsubmit="return confirm(this.dataset.confirm)" th:attr="data-confirm=#{archive.confirmDelete}"><button class="btn" th:text="#{archive.delete}">完全削除</button></form>
+            </td>
+        </tr></tbody>
+    </table>
+</main>
+</body>
+</html>

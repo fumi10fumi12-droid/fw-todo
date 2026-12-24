@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{dashboard.title}">ダッシュボード</title>
+    <th:block th:replace="~{fragments/theme :: init}"></th:block>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<main class="container dashboard">
+    <div th:replace="~{fragments/language :: switcher}"></div>
+    <h1 class="page-title" th:text="#{dashboard.title}">ダッシュボード</h1>
+    <nav class="dashboard-nav"><a class="link" th:href="@{/todos}" th:text="#{todos.back}">一覧に戻る</a></nav>
+    <section class="dashboard-cards">
+        <article><h2 th:text="#{dashboard.total}">全タスク</h2><p th:text="${total}"></p></article>
+        <article><h2 th:text="#{dashboard.completed}">完了</h2><p th:text="${completed}"></p></article>
+        <article><h2 th:text="#{dashboard.incomplete}">未完了</h2><p th:text="${incomplete}"></p></article>
+        <article><h2 th:text="#{dashboard.overdue}">期限切れ</h2><p th:text="${overdue}"></p></article>
+    </section>
+    <section class="heatmap-panel" aria-labelledby="heatmap-heading">
+        <h2 id="heatmap-heading" th:text="#{heatmap.title}">年間の完了アクティビティ</h2>
+        <div class="heatmap-summary">
+            <p><strong th:text="${annualTotal}"></strong> <span th:text="#{heatmap.total}">年間完了件数</span></p>
+            <p><strong th:text="${dailyMaximum}"></strong> <span th:text="#{heatmap.max}">1日の最大完了数</span></p>
+            <p><strong th:text="${activeDays}"></strong> <span th:text="#{heatmap.active}">活動日数</span></p>
+        </div>
+        <div class="heatmap-scroll">
+            <svg id="completion-heatmap" role="img" th:attr="aria-label=#{heatmap.title}" viewBox="0 0 780 95"></svg>
+        </div>
+        <div class="heatmap-footer"><span th:text="#{heatmap.less}">Less</span><span class="heatmap-legend" aria-hidden="true"></span><span th:text="#{heatmap.more}">More</span></div>
+        <div id="heatmap-tooltip" class="heatmap-tooltip" role="status" hidden></div>
+    </section>
+    <section class="dashboard-charts">
+        <article class="dashboard-chart"><h2 th:text="#{dashboard.daily}">直近7日間の完了数</h2><canvas id="daily-chart"></canvas></article>
+        <article class="dashboard-chart"><h2 th:text="#{dashboard.status}">ステータス割合</h2><canvas id="status-chart"></canvas></article>
+        <article class="dashboard-chart"><h2 th:text="#{dashboard.categories}">カテゴリ別タスク数</h2><canvas id="category-chart"></canvas></article>
+    </section>
+</main>
+<script th:inline="javascript">
+    Chart.defaults.font.family = "'Noto Sans JP', sans-serif";
+    const days = /*[[${days}]]*/ [];
+    const dailyCompleted = /*[[${dailyCompleted}]]*/ [];
+    const statusLabels = /*[[${statusLabels}]]*/ [];
+    const statusCounts = /*[[${statusCounts}]]*/ [];
+    const categories = /*[[${categories}]]*/ [];
+    const categoryCounts = /*[[${categoryCounts}]]*/ [];
+    const dailyLabel = /*[[${dailyLabel}]]*/ "Completed";
+    const categoryLabel = /*[[${categoryLabel}]]*/ "Tasks";
+    const heatmapData = /*[[${heatmap}]]*/ [];
+    const heatmapLabel = /*[[${heatmapLabel}]]*/ "Completed";
+    const svg = document.getElementById("completion-heatmap");
+    const tooltip = document.getElementById("heatmap-tooltip");
+    const colorScale = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"];
+    const byDate = new Map(heatmapData.map((day) => [day.date, day.count]));
+    const startWeekday = new Date(`${heatmapData[0].date}T00:00:00`).getDay();
+    for (let column = 0; column < 53; column += 1) {
+        for (let row = 0; row < 7; row += 1) {
+            const offset = column * 7 + row - startWeekday;
+            const cell = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            cell.setAttribute("x", String(column * 14));
+            cell.setAttribute("y", String(row * 13));
+            cell.setAttribute("width", "10");
+            cell.setAttribute("height", "10");
+            cell.setAttribute("rx", "2");
+            if (offset < 0 || offset >= heatmapData.length) {
+                cell.setAttribute("visibility", "hidden");
+            } else {
+                const day = heatmapData[offset];
+                const level = day.count === 0 ? 0 : day.count === 1 ? 1 : day.count <= 3 ? 2 : day.count <= 6 ? 3 : 4;
+                cell.setAttribute("fill", colorScale[level]);
+                cell.setAttribute("tabindex", "0");
+                cell.setAttribute("aria-label", `${day.date}: ${day.count} ${heatmapLabel}`);
+                cell.addEventListener("mouseenter", (event) => {
+                    tooltip.textContent = `${day.date} · ${day.count} ${heatmapLabel}`;
+                    tooltip.hidden = false;
+                    tooltip.style.left = `${event.offsetX}px`;
+                    tooltip.style.top = `${event.offsetY}px`;
+                });
+                cell.addEventListener("mousemove", (event) => {
+                    tooltip.style.left = `${event.offsetX}px`;
+                    tooltip.style.top = `${event.offsetY}px`;
+                });
+                cell.addEventListener("mouseleave", () => { tooltip.hidden = true; });
+                cell.addEventListener("focus", () => { tooltip.textContent = `${day.date} · ${day.count} ${heatmapLabel}`; tooltip.hidden = false; });
+                cell.addEventListener("blur", () => { tooltip.hidden = true; });
+            }
+            svg.append(cell);
+        }
+    }
+    new Chart(document.getElementById("daily-chart"), { type: "bar", data: { labels: days, datasets: [{ label: dailyLabel, data: dailyCompleted, backgroundColor: "#60a5fa" }] }, options: { responsive: true, maintainAspectRatio: false } });
+    new Chart(document.getElementById("status-chart"), { type: "doughnut", data: { labels: statusLabels, datasets: [{ data: statusCounts, backgroundColor: ["#fbbf24", "#22c55e"] }] }, options: { responsive: true, maintainAspectRatio: false } });
+    new Chart(document.getElementById("category-chart"), { type: "bar", data: { labels: categories, datasets: [{ label: categoryLabel, data: categoryCounts, backgroundColor: "#818cf8" }] }, options: { indexAxis: "y", responsive: true, maintainAspectRatio: false } });
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="init">
+    <script>
+        (() => {
+            let saved = null;
+            try { saved = localStorage.getItem("todo-theme"); } catch (error) { }
+            const theme = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.dataset.theme = theme;
+        })();
+    </script>
+</th:block>
+</body>
+</html>
